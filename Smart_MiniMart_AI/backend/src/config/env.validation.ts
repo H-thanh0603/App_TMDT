@@ -61,9 +61,13 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
   const isProd = env === 'production';
 
   // AI_ENCRYPTION_KEY: optional ở dev, nhưng nếu có thì phải đúng định dạng (mọi môi trường).
-  const aiKey = typeof normalized.AI_ENCRYPTION_KEY === 'string' ? normalized.AI_ENCRYPTION_KEY.trim() : '';
+  const aiKey =
+    typeof normalized.AI_ENCRYPTION_KEY === 'string' ? normalized.AI_ENCRYPTION_KEY.trim() : '';
   if (aiKey && !HEX64.test(aiKey)) {
-    issues.push({ key: 'AI_ENCRYPTION_KEY', message: 'AI_ENCRYPTION_KEY phải là 64 ký tự hex (32 byte)' });
+    issues.push({
+      key: 'AI_ENCRYPTION_KEY',
+      message: 'AI_ENCRYPTION_KEY phải là 64 ký tự hex (32 byte)',
+    });
   }
 
   if (isProd) {

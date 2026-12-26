@@ -53,8 +53,7 @@ export function parseCorsOrigins(
     return true;
   }
   if (value === '*') {
-    if (isProd)
-      throw new Error('CORS_ORIGIN=* bị cấm trên production (đặt whitelist domain).');
+    if (isProd) throw new Error('CORS_ORIGIN=* bị cấm trên production (đặt whitelist domain).');
     return true; // Reflect-any-origin dev. An toàn khi KHÔNG kèm credentials.
   }
   const list = value
@@ -97,10 +96,7 @@ export function buildCorsOptions(
  * Mặc định: 1 hop ở production, tắt ở development. Override bằng TRUST_PROXY
  * (`false` | `true` = 1 hop | số hop | dải CIDR/IP).
  */
-export function buildTrustProxy(
-  raw: string | undefined,
-  nodeEnv: string,
-): false | number | string {
+export function buildTrustProxy(raw: string | undefined, nodeEnv: string): false | number | string {
   const value = (raw ?? '').trim();
   if (!value) return nodeEnv === 'production' ? 1 : false;
   if (value === 'false') return false;
@@ -124,7 +120,9 @@ async function bootstrap() {
 
   // X-Request-Id: giữ id do proxy sinh (nếu có) để tra log khi khách báo lỗi
   app.use((req: any, res: any, next: () => void) => {
-    const incoming = String(req.headers?.['x-request-id'] ?? '').slice(0, 64).trim();
+    const incoming = String(req.headers?.['x-request-id'] ?? '')
+      .slice(0, 64)
+      .trim();
     const requestId = incoming || randomUUID();
     req.requestId = requestId;
     res.setHeader('X-Request-Id', requestId);

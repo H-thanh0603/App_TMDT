@@ -41,10 +41,17 @@ export class PaymentsService {
         'Cổng thanh toán VNPay chưa được cấu hình (VNPAY_TMN_CODE / VNPAY_HASH_SECRET)',
       );
     }
+    const vnpUrl = this.cfg.get<string>('VNPAY_URL', DEFAULT_VNPAY_URL);
+    // SEC-VNPAY-1: production cấm trỏ sandbox — launch quên đổi = không thu tiền thật.
+    if (this.cfg.get('NODE_ENV') === 'production' && vnpUrl.includes('sandbox')) {
+      throw new ServiceUnavailableException(
+        'VNPAY_URL đang trỏ sandbox trên production — đổi sang https://www.vnpayment.vn/paymentv2/vpcpay.html',
+      );
+    }
     return {
       tmnCode,
       secret,
-      vnpUrl: this.cfg.get<string>('VNPAY_URL', DEFAULT_VNPAY_URL),
+      vnpUrl,
       returnUrl: this.cfg.get<string>('VNPAY_RETURN_URL', DEFAULT_RETURN_URL),
     };
   }

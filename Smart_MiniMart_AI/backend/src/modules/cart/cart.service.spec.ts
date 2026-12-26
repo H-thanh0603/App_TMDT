@@ -61,9 +61,9 @@ describe('CartService', () => {
   it('rejects adding an inactive product', async () => {
     prisma.product.findUnique.mockResolvedValue({ ...product, isActive: false });
 
-    await expect(service.addItem('user-1', { productId: 'prod-1', quantity: 1 } as any)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.addItem('user-1', { productId: 'prod-1', quantity: 1 } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('rejects adding more than stock', async () => {

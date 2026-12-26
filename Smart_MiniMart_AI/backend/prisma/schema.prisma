@@ -130,40 +130,40 @@ enum PromotionType {
 // ============================================================================
 
 model User {
-  id             String     @id @default(uuid())
-  email          String     @unique
-  phone          String?    @unique
-  passwordHash   String
-  fullName       String
-  avatarUrl      String?
-  role           Role       @default(CUSTOMER)
-  status         UserStatus @default(ACTIVE)
-  loyaltyPoints  Int        @default(0)
-  isVip          Boolean    @default(false)
-  lastLoginAt    DateTime?
+  id                  String     @id @default(uuid())
+  email               String     @unique
+  phone               String?    @unique
+  passwordHash        String
+  fullName            String
+  avatarUrl           String?
+  role                Role       @default(CUSTOMER)
+  status              UserStatus @default(ACTIVE)
+  loyaltyPoints       Int        @default(0)
+  isVip               Boolean    @default(false)
+  lastLoginAt         DateTime?
   // Q24: lockout chống credential stuffing — đếm sai liên tiếp, khóa tạm thời.
-  failedLoginAttempts Int      @default(0)
-  lockedUntil    DateTime?
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
   // Q29: MFA TOTP cho admin/privileged — secret + cờ bật (recovery code = mã dự phòng hash).
-  mfaSecret      String?
-  mfaEnabled     Boolean    @default(false)
-  mfaRecoveryHash String?
+  mfaSecret           String?
+  mfaEnabled          Boolean    @default(false)
+  mfaRecoveryHash     String?
   // Q23: reset password — token hash 1 lần, hết hạn ngắn (đòi hỏi mail/SMTP của shop).
-  resetTokenHash String?    @unique
-  resetExpiresAt DateTime?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  resetTokenHash      String?    @unique
+  resetExpiresAt      DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
-  addresses      Address[]
-  orders         Order[]
+  addresses            Address[]
+  orders               Order[]
   paymentConfirmations PaymentConfirmation[]
-  reviews        Review[]
-  cart           Cart?
-  refreshTokens  RefreshToken[]
-  inventoryTxns  InventoryTransaction[] @relation("InventoryCreatedBy")
-  importReceipts ImportReceipt[]        @relation("ImportReceiptCreatedBy")
-  aiLogs         AILog[]                @relation("AILogUser")
-  notifications  Notification[]
+  reviews              Review[]
+  cart                 Cart?
+  refreshTokens        RefreshToken[]
+  inventoryTxns        InventoryTransaction[] @relation("InventoryCreatedBy")
+  importReceipts       ImportReceipt[]        @relation("ImportReceiptCreatedBy")
+  aiLogs               AILog[]                @relation("AILogUser")
+  notifications        Notification[]
 
   @@index([role, status])
   @@map("users")
@@ -186,17 +186,17 @@ model RefreshToken {
 }
 
 model Address {
-  id           String   @id @default(uuid())
-  userId       String
-  recipient    String
-  phone        String
-  line1        String
-  ward         String?
-  district     String?
-  city         String?
-  isDefault    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(uuid())
+  userId    String
+  recipient String
+  phone     String
+  line1     String
+  ward      String?
+  district  String?
+  city      String?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders Order[]
@@ -230,33 +230,33 @@ model Category {
 }
 
 model Product {
-  id              String   @id @default(uuid())
-  sku             String   @unique
-  barcode         String?  @unique
-  name            String
-  slug            String   @unique
-  description     String?
+  id               String    @id @default(uuid())
+  sku              String    @unique
+  barcode          String?   @unique
+  name             String
+  slug             String    @unique
+  description      String?
   shortDescription String?
-  categoryId      String
-  brand           String?
-  unit            String   @default("cái") // cái, lốc, chai, gói, kg, lít...
-  importPrice     Decimal  @default(0) @db.Decimal(12, 2)
-  price           Decimal  @db.Decimal(12, 2)
-  salePrice       Decimal? @db.Decimal(12, 2)
-  stock           Int      @default(0)
-  reservedStock   Int      @default(0) // số đã đặt nhưng chưa giao
-  minStock        Int      @default(5)
-  maxStock        Int      @default(100)
-  expiryDate      DateTime? // hạn sử dụng lô hàng hiện tại (đơn giản hóa)
-  imageUrl        String?
-  tags            String[] @default([])
-  attributes      Json?    // {"calories": 100, "lowSugar": true, ...}
-  isActive        Boolean  @default(true)
-  isFeatured      Boolean  @default(false)
-  soldCount       Int      @default(0)
-  viewCount       Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  categoryId       String
+  brand            String?
+  unit             String    @default("cái") // cái, lốc, chai, gói, kg, lít...
+  importPrice      Decimal   @default(0) @db.Decimal(12, 2)
+  price            Decimal   @db.Decimal(12, 2)
+  salePrice        Decimal?  @db.Decimal(12, 2)
+  stock            Int       @default(0)
+  reservedStock    Int       @default(0) // số đã đặt nhưng chưa giao
+  minStock         Int       @default(5)
+  maxStock         Int       @default(100)
+  expiryDate       DateTime? // hạn sử dụng lô hàng hiện tại (đơn giản hóa)
+  imageUrl         String?
+  tags             String[]  @default([])
+  attributes       Json? // {"calories": 100, "lowSugar": true, ...}
+  isActive         Boolean   @default(true)
+  isFeatured       Boolean   @default(false)
+  soldCount        Int       @default(0)
+  viewCount        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   category           Category               @relation(fields: [categoryId], references: [id])
   images             ProductImage[]
@@ -270,6 +270,8 @@ model Product {
   @@index([categoryId, isActive])
   @@index([expiryDate])
   @@index([isFeatured])
+  @@index([isActive, soldCount(sort: Desc)])
+  @@index([isActive, price])
   @@map("products")
 }
 
@@ -374,7 +376,7 @@ model OrderItem {
   id          String  @id @default(uuid())
   orderId     String
   productId   String
-  productName String  // snapshot tên SP tại thời điểm mua
+  productName String // snapshot tên SP tại thời điểm mua
   unitPrice   Decimal @db.Decimal(12, 2)
   quantity    Int
   subtotal    Decimal @db.Decimal(12, 2)
@@ -391,17 +393,17 @@ model OrderItem {
 // ============================================================================
 
 model InventoryTransaction {
-  id        String           @id @default(uuid())
-  productId String
-  type      InventoryTxnType
-  quantity  Int              // dương = nhập, âm = xuất
-  reason    String?
-  refType   String?          // "ORDER" | "IMPORT_RECEIPT" | "MANUAL"
-  refId     String?
-  beforeQty Int
-  afterQty  Int
+  id          String           @id @default(uuid())
+  productId   String
+  type        InventoryTxnType
+  quantity    Int // dương = nhập, âm = xuất
+  reason      String?
+  refType     String? // "ORDER" | "IMPORT_RECEIPT" | "MANUAL"
+  refId       String?
+  beforeQty   Int
+  afterQty    Int
   createdById String?
-  createdAt DateTime         @default(now())
+  createdAt   DateTime         @default(now())
 
   product   Product @relation(fields: [productId], references: [id])
   createdBy User?   @relation("InventoryCreatedBy", fields: [createdById], references: [id])
@@ -412,24 +414,24 @@ model InventoryTransaction {
 }
 
 model ImportReceipt {
-  id              String              @id @default(uuid())
-  receiptNumber   String              @unique // IR-2026-000001
-  supplierName    String
-  supplierPhone   String?
-  importDate      DateTime
-  imageUrl        String?             // ảnh phiếu nhập gốc
-  status          ImportReceiptStatus @default(DRAFT)
-  ocrEngine       OCREngine?          // engine đã dùng để parse
-  ocrRawText      String?             // raw text từ OCR
-  ocrParsedJson   Json?               // JSON parsed (do AI Parser xử lý)
-  ocrConfidence   Float?              // 0..1
-  totalAmount     Decimal             @default(0) @db.Decimal(14, 2)
-  notes           String?
-  createdById     String
-  reviewedById    String?
-  confirmedAt     DateTime?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  id            String              @id @default(uuid())
+  receiptNumber String              @unique // IR-2026-000001
+  supplierName  String
+  supplierPhone String?
+  importDate    DateTime
+  imageUrl      String? // ảnh phiếu nhập gốc
+  status        ImportReceiptStatus @default(DRAFT)
+  ocrEngine     OCREngine? // engine đã dùng để parse
+  ocrRawText    String? // raw text từ OCR
+  ocrParsedJson Json? // JSON parsed (do AI Parser xử lý)
+  ocrConfidence Float? // 0..1
+  totalAmount   Decimal             @default(0) @db.Decimal(14, 2)
+  notes         String?
+  createdById   String
+  reviewedById  String?
+  confirmedAt   DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   createdBy User                @relation("ImportReceiptCreatedBy", fields: [createdById], references: [id])
   items     ImportReceiptItem[]
@@ -439,17 +441,17 @@ model ImportReceipt {
 }
 
 model ImportReceiptItem {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   importReceiptId String
-  productId       String?  // có thể null nếu chưa map vào sản phẩm
-  rawProductName  String   // tên thô từ OCR
-  productName     String   // tên đã chuẩn hóa
+  productId       String? // có thể null nếu chưa map vào sản phẩm
+  rawProductName  String // tên thô từ OCR
+  productName     String // tên đã chuẩn hóa
   quantity        Int
-  unit            String   @default("cái")
-  unitPrice       Decimal  @db.Decimal(12, 2)
+  unit            String    @default("cái")
+  unitPrice       Decimal   @db.Decimal(12, 2)
   expiryDate      DateTime?
-  confidence      Float    @default(1.0) // độ tin cậy của dòng này
-  isVerified      Boolean  @default(false)
+  confidence      Float     @default(1.0) // độ tin cậy của dòng này
+  isVerified      Boolean   @default(false)
   notes           String?
 
   importReceipt ImportReceipt @relation(fields: [importReceiptId], references: [id], onDelete: Cascade)
@@ -464,23 +466,23 @@ model ImportReceiptItem {
 // ============================================================================
 
 model Promotion {
-  id             String        @id @default(uuid())
-  code           String        @unique
-  name           String
-  description    String?
-  type           PromotionType
-  discountValue  Decimal       @db.Decimal(12, 2) // % hoặc số tiền
-  minOrderValue  Decimal?      @db.Decimal(12, 2)
-  maxDiscount    Decimal?      @db.Decimal(12, 2)
-  usageLimit     Int?
-  usageCount     Int           @default(0)
-  startDate      DateTime
-  endDate        DateTime
-  isActive       Boolean       @default(true)
-  isAutoApply    Boolean       @default(false) // VD: hàng gần hết hạn -> tự áp
-  conditions     Json?         // điều kiện nâng cao
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id            String        @id @default(uuid())
+  code          String        @unique
+  name          String
+  description   String?
+  type          PromotionType
+  discountValue Decimal       @db.Decimal(12, 2) // % hoặc số tiền
+  minOrderValue Decimal?      @db.Decimal(12, 2)
+  maxDiscount   Decimal?      @db.Decimal(12, 2)
+  usageLimit    Int?
+  usageCount    Int           @default(0)
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean       @default(true)
+  isAutoApply   Boolean       @default(false) // VD: hàng gần hết hạn -> tự áp
+  conditions    Json? // điều kiện nâng cao
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   products PromotionProduct[]
 
@@ -504,10 +506,10 @@ model Review {
   userId    String
   productId String
   orderId   String?
-  rating    Int      // 1..5
+  rating    Int // 1..5
   comment   String?
   imageUrls String[] @default([])
-  aiSummary String?  // tóm tắt do AI sinh
+  aiSummary String? // tóm tắt do AI sinh
   isHidden  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -516,7 +518,7 @@ model Review {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId, orderId])
-  @@index([productId])
+  @@index([productId, createdAt(sort: Desc)])
   @@map("reviews")
 }
 
@@ -525,7 +527,7 @@ model Notification {
   userId    String
   title     String
   body      String
-  type      String   // ORDER | PROMOTION | EXPIRY | SYSTEM
+  type      String // ORDER | PROMOTION | EXPIRY | SYSTEM
   data      Json?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -545,14 +547,14 @@ model AIProvider {
   name            String           @unique
   type            AIProviderType
   baseUrl         String?
-  apiKeyEncrypted String?          // mã hóa AES-256-GCM
-  apiKeyMasked    String?          // hiển thị: sk-***1234
+  apiKeyEncrypted String? // mã hóa AES-256-GCM
+  apiKeyMasked    String? // hiển thị: sk-***1234
   defaultModel    String?
   status          AIProviderStatus @default(ACTIVE)
   isSystemDefault Boolean          @default(false)
-  config          Json?            // tham số mở rộng (timeout, headers...)
+  config          Json? // tham số mở rộng (timeout, headers...)
   lastTestedAt    DateTime?
-  lastTestResult  Json?            // {success: bool, latencyMs, error}
+  lastTestResult  Json? // {success: bool, latencyMs, error}
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -563,21 +565,21 @@ model AIProvider {
 }
 
 model AITaskConfig {
-  id                  String     @id @default(uuid())
-  taskType            AITaskType @unique
-  primaryProviderId   String?
-  primaryModel        String?
-  fallbackProviderId  String?
-  fallbackModel       String?
-  mode                AIMode     @default(HYBRID)
-  systemPrompt        String?
-  userPromptTemplate  String?
-  temperature         Float      @default(0.7)
-  maxTokens           Int        @default(1024)
-  timeoutMs           Int        @default(30000)
-  isEnabled           Boolean    @default(true)
-  config              Json?
-  updatedAt           DateTime   @updatedAt
+  id                 String     @id @default(uuid())
+  taskType           AITaskType @unique
+  primaryProviderId  String?
+  primaryModel       String?
+  fallbackProviderId String?
+  fallbackModel      String?
+  mode               AIMode     @default(HYBRID)
+  systemPrompt       String?
+  userPromptTemplate String?
+  temperature        Float      @default(0.7)
+  maxTokens          Int        @default(1024)
+  timeoutMs          Int        @default(30000)
+  isEnabled          Boolean    @default(true)
+  config             Json?
+  updatedAt          DateTime   @updatedAt
 
   primaryProvider  AIProvider? @relation("PrimaryProvider", fields: [primaryProviderId], references: [id])
   fallbackProvider AIProvider? @relation("FallbackProvider", fields: [fallbackProviderId], references: [id])
@@ -586,16 +588,16 @@ model AITaskConfig {
 }
 
 model OCRSettings {
-  id                  String    @id @default(uuid())
-  isSingleton         Boolean   @default(true) @unique // chỉ 1 row
-  defaultEngine       OCREngine @default(MOCK)
-  fallbackEngine      OCREngine @default(MOCK)
-  confidenceThreshold Float     @default(0.6)
-  requireReview       Boolean   @default(true)
-  llmParserEnabled    Boolean   @default(true)
+  id                  String      @id @default(uuid())
+  isSingleton         Boolean     @unique @default(true) // chỉ 1 row
+  defaultEngine       OCREngine   @default(MOCK)
+  fallbackEngine      OCREngine   @default(MOCK)
+  confidenceThreshold Float       @default(0.6)
+  requireReview       Boolean     @default(true)
+  llmParserEnabled    Boolean     @default(true)
   llmParserTaskType   AITaskType? // mặc định OCR_PARSE
   config              Json?
-  updatedAt           DateTime  @updatedAt
+  updatedAt           DateTime    @updatedAt
 
   @@map("ocr_settings")
 }
@@ -605,45 +607,45 @@ model OCRSettings {
 // ============================================================================
 
 model AIPromptTemplate {
-  id          String     @id @default(uuid())
-  taskType    AITaskType
-  name        String
-  description String?
+  id           String     @id @default(uuid())
+  taskType     AITaskType
+  name         String
+  description  String?
   systemPrompt String
   userTemplate String
-  variables   Json?      // ["query", "products", ...]
-  isDefault   Boolean    @default(false)
-  isActive    Boolean    @default(true)
-  version     Int        @default(1)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  variables    Json? // ["query", "products", ...]
+  isDefault    Boolean    @default(false)
+  isActive     Boolean    @default(true)
+  version      Int        @default(1)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@unique([taskType, name])
   @@map("ai_prompt_templates")
 }
 
 model AILog {
-  id           String     @id @default(uuid())
-  taskType     AITaskType
-  providerId   String?
-  providerName String?
-  model        String?
-  mode         AIMode
-  status       String     // success | error | fallback | timeout
-  inputSummary String?    // tóm tắt input (cắt 500 ký tự)
-  outputSummary String?   // tóm tắt output
-  errorMessage String?
-  latencyMs    Int?
-  promptTokens Int?
+  id               String     @id @default(uuid())
+  taskType         AITaskType
+  providerId       String?
+  providerName     String?
+  model            String?
+  mode             AIMode
+  status           String // success | error | fallback | timeout
+  inputSummary     String? // tóm tắt input (cắt 500 ký tự)
+  outputSummary    String? // tóm tắt output
+  errorMessage     String?
+  latencyMs        Int?
+  promptTokens     Int?
   completionTokens Int?
-  totalTokens  Int?
-  costUsd      Decimal?   @db.Decimal(10, 6)
-  confidence   Float?
-  userId       String?
-  refType      String?    // ORDER | IMPORT_RECEIPT | SEARCH | ...
-  refId        String?
-  metadata     Json?
-  createdAt    DateTime   @default(now())
+  totalTokens      Int?
+  costUsd          Decimal?   @db.Decimal(10, 6)
+  confidence       Float?
+  userId           String?
+  refType          String? // ORDER | IMPORT_RECEIPT | SEARCH | ...
+  refId            String?
+  metadata         Json?
+  createdAt        DateTime   @default(now())
 
   user User? @relation("AILogUser", fields: [userId], references: [id])
 
@@ -654,20 +656,20 @@ model AILog {
 }
 
 model AIUsageLimit {
-  id              String     @id @default(uuid())
-  scope           String     @unique // "global" | "task:OCR_PARSE" | "user:<id>"
-  dailyRequestLimit Int?
+  id                  String    @id @default(uuid())
+  scope               String    @unique // "global" | "task:OCR_PARSE" | "user:<id>"
+  dailyRequestLimit   Int?
   monthlyRequestLimit Int?
-  dailyCostLimitUsd  Decimal? @db.Decimal(10, 4)
-  monthlyCostLimitUsd Decimal? @db.Decimal(10, 4)
-  currentDayCount    Int       @default(0)
-  currentMonthCount  Int       @default(0)
-  currentDayCost     Decimal   @default(0) @db.Decimal(10, 6)
-  currentMonthCost   Decimal   @default(0) @db.Decimal(10, 6)
-  resetDayAt         DateTime?
-  resetMonthAt       DateTime?
-  isEnforced         Boolean   @default(true)
-  updatedAt          DateTime  @updatedAt
+  dailyCostLimitUsd   Decimal?  @db.Decimal(10, 4)
+  monthlyCostLimitUsd Decimal?  @db.Decimal(10, 4)
+  currentDayCount     Int       @default(0)
+  currentMonthCount   Int       @default(0)
+  currentDayCost      Decimal   @default(0) @db.Decimal(10, 6)
+  currentMonthCost    Decimal   @default(0) @db.Decimal(10, 6)
+  resetDayAt          DateTime?
+  resetMonthAt        DateTime?
+  isEnforced          Boolean   @default(true)
+  updatedAt           DateTime  @updatedAt
 
   @@map("ai_usage_limits")
 }

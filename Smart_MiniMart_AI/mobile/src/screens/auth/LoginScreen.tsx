@@ -12,7 +12,7 @@ import type { AuthStackParamList } from '@/navigation/AuthNavigator';
 import { useNavigation } from '@react-navigation/native';
 
 const DEMO_ACCOUNTS: Array<{ label: string; email: string; icon: AppIconName; color: string }> = [
-  { label: 'Khách', email: 'customer@minimart.vn', icon: 'user', color: '#EE4D2D' },
+  { label: 'Khách', email: 'customer@minimart.vn', icon: 'user', color: '#10B981' },
   { label: 'Nhân viên', email: 'staff@minimart.vn', icon: 'box', color: '#1677FF' },
   { label: 'Quản lý', email: 'admin@minimart.vn', icon: 'chart', color: '#8B5CF6' },
   { label: 'AI Manager', email: 'ai@minimart.vn', icon: 'robot', color: '#F59E0B' },
@@ -27,13 +27,13 @@ export function LoginScreen() {
   const [password, setPassword] = useState('123456');
   const [activeRole, setActiveRole] = useState(0);
   // Q29: bước 2 MFA — hiện khi server trả mfaRequired.
-  const [mfaUserId, setMfaUserId] = useState<string | null>(null);
+  const [mfaTicket, setMfaTicket] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
 
   const handleLogin = async () => {
     try {
       const r: any = await login(email.trim(), password);
-      if (r?.mfaRequired) setMfaUserId(r.userId);
+      if (r?.mfaRequired) setMfaTicket(r.mfaTicket);
     } catch (err: any) {
       Alert.alert('Đăng nhập thất bại',
         err.response?.data?.message ?? err.message ?? 'Vui lòng thử lại');
@@ -41,10 +41,10 @@ export function LoginScreen() {
   };
 
   const handleMfa = async () => {
-    if (!mfaUserId) return;
+    if (!mfaTicket) return;
     try {
-      await loginMfa(mfaUserId, mfaCode.trim());
-      setMfaUserId(null);
+      await loginMfa(mfaTicket, mfaCode.trim());
+      setMfaTicket(null);
       setMfaCode('');
     } catch (err: any) {
       Alert.alert('Mã xác thực sai',
@@ -96,7 +96,7 @@ export function LoginScreen() {
             <Button title="Đăng nhập" onPress={handleLogin} loading={loading} fullWidth
               style={{ marginTop: spacing.base }} />
 
-            {mfaUserId && (
+            {mfaTicket && (
               <View style={{ marginTop: spacing.base }}>
                 <Text style={styles.label}>Mã MFA 6 số (Authenticator / recovery code)</Text>
                 <View style={styles.inputWrap}>

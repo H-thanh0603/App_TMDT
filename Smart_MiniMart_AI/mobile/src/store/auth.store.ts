@@ -8,8 +8,8 @@ interface AuthState {
   loading: boolean;
   initialized: boolean;
   initialize: () => Promise<void>;
-  login: (email: string, password: string) => Promise<User | { mfaRequired: true; userId: string }>;
-  loginMfa: (userId: string, code: string) => Promise<User>;
+  login: (email: string, password: string) => Promise<User | { mfaRequired: true; mfaTicket: string }>;
+  loginMfa: (mfaTicket: string, code: string) => Promise<User>;
   register: (email: string, password: string, fullName: string, phone?: string) => Promise<User>;
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -43,7 +43,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const res = await api.post('/auth/login', { email, password });
       const data = unwrap<any>(res);
-      if (data?.mfaRequired) return { mfaRequired: true as const, userId: data.userId };
+      if (data?.mfaRequired) return { mfaRequired: true as const, mfaTicket: data.mfaTicket };
       await SecureStore.setItemAsync('access_token', data.accessToken);
       await SecureStore.setItemAsync('refresh_token', data.refreshToken);
       set({ user: data.user });
@@ -53,10 +53,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  loginMfa: async (userId, code) => {
+  loginMfa: async (mfaTicket, code) => {
     set({ loading: true });
     try {
-      const res = await api.post('/auth/mfa/login', { userId, code });
+      const res = await api.post('/auth/mfa/login', { mfaTicket, code });
       const data = unwrap<{ user: User; accessToken: string; refreshToken: string }>(res);
       await SecureStore.setItemAsync('access_token', data.accessToken);
       await SecureStore.setItemAsync('refresh_token', data.refreshToken);

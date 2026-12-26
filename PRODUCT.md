@@ -38,7 +38,7 @@ Minimart kết hợp AI concierge: AI search/chat hiểu nhu cầu ("đồ ăn s
 ## Brand Commitments
 
 - Tên "Smart MiniMart AI" + logo/assets hiện tại giữ nguyên (không redesign brand).
-- Hướng visual đã chốt: chợ hiện đại kiểu Shopee/Grab — cam/đỏ ấm, banner deal lớn, giá nổi bật. Emerald `#10B981` chỉ còn trong logo/assets.
+- Hướng visual: Xanh ngọc lục bảo (Emerald `#10B981`) nhẹ nhàng, dịu mắt, phong cách organic mart / eco-convenience mart. Tone nền sạch trung tính `#F8FAF9`, viền xám mềm `#E2E8F0`, bỏ hoàn toàn tone cam chói `#EE4D2D`.
 
 ## Evidence on Hand
 

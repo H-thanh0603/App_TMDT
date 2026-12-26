@@ -21,9 +21,10 @@
     "db:seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
     "db:seed:demo": "ts-node -r tsconfig-paths/register prisma/seed-demo-scenarios.ts",
     "db:purge-inactive": "ts-node -r tsconfig-paths/register prisma/purge-inactive-products.ts",
-    "db:purge-crawled": "echo 'purge-crawled.ts chưa tồn tại — tạo khi cần, và cấm trên production' && exit 1",
+    "db:purge-crawled": "echo 'purge-crawled.ts ch\u01b0a t\u1ed3n t\u1ea1i \u2014 t\u1ea1o khi c\u1ea7n, v\u00e0 c\u1ea5m tr\u00ean production' && exit 1",
     "db:download-images": "ts-node -r tsconfig-paths/register prisma/download-product-images.ts",
-    "db:seed-real": "ts-node -r tsconfig-paths/register prisma/seed-real-products.ts"
+    "db:seed-real": "ts-node -r tsconfig-paths/register prisma/seed-real-products.ts",
+    "db:clean-logs": "ts-node -r tsconfig-paths/register prisma/clean-ai-logs.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.0",

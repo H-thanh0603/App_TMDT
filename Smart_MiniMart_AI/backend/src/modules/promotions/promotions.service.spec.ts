@@ -30,9 +30,9 @@ describe('PromotionsService', () => {
   });
 
   it('rejects percent discount above 100%', async () => {
-    await expect(
-      service.create({ ...baseDto, discountValue: 150 } as any),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create({ ...baseDto, discountValue: 150 } as any)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('rejects an inverted date range', async () => {
@@ -72,8 +72,8 @@ describe('PromotionsService', () => {
   it('also validates on update (not only create)', async () => {
     prisma.promotion.findUnique.mockResolvedValue({ id: 'p1', type: PromotionType.PERCENT });
 
-    await expect(
-      service.update('p1', { discountValue: 999 } as any),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.update('p1', { discountValue: 999 } as any)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });

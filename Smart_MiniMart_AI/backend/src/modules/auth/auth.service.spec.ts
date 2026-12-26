@@ -388,5 +388,65 @@ describe('AuthService', () => {
       await expect(service.verifyMfaSetup('user-1', good)).resolves.toBeDefined();
       await expect(service.verifyMfaSetup('user-1', '000000')).rejects.toThrow();
     });
+
+    it('loginMfa rejects invalid/expired mfaTicket', async () => {
+      jwt.verifyAsync.mockRejectedValue(new Error('jwt expired'));
+      await expect(service.loginMfa('bad-ticket', '123456')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('loginMfa verifies ticket then accepts TOTP', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'user-1' });
+      prisma.user.findUnique.mockResolvedValue({
+        ...baseUser,
+        status: 'ACTIVE',
+        mfaEnabled: true,
+        mfaSecret: 'AAAAAAAAAAAAAAAAAAAAAA==',
+        failedLoginAttempts: 0,
+      });
+      prisma.user.update.mockResolvedValue({});
+      prisma.refreshToken.create.mockResolvedValue({});
+      jwt.signAsync.mockResolvedValue('tok');
+      const good = service.totpNowForTest('AAAAAAAAAAAAAAAAAAAAAA==');
+      const res = await service.loginMfa('valid-ticket', good);
+      expect(res.user).toBeDefined();
+    });
+
+    it('loginMfa counts failed TOTP into lockout', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: 'user-1' });
+      prisma.user.findUnique.mockResolvedValue({
+        ...baseUser,
+        status: 'ACTIVE',
+        mfaEnabled: true,
+        mfaSecret: 'AAAAAAAAAAAAAAAAAAAAAA==',
+        failedLoginAttempts: 4,
+      });
+      prisma.user.update.mockResolvedValue({});
+      await expect(service.loginMfa('t', '000000')).rejects.toThrow(UnauthorizedException);
+      // 5 lần sai → set lockedUntil
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ lockedUntil: expect.any(Date) }),
+        }),
+      );
+    });
+
+    it('disableMfa requires valid TOTP/recovery code', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        ...baseUser,
+        mfaEnabled: true,
+        mfaSecret: 'AAAAAAAAAAAAAAAAAAAAAA==',
+      });
+      await expect(service.disableMfa('user-1', '000000')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      prisma.user.update.mockResolvedValue({});
+      const good = service.totpNowForTest('AAAAAAAAAAAAAAAAAAAAAA==');
+      await expect(service.disableMfa('user-1', good)).resolves.toMatchObject({
+        message: expect.stringContaining('tắt MFA'),
+      });
+    });
   });
 });

@@ -31,6 +31,14 @@ export interface SessionMeta {
 const DEFAULT_ACCESS_SECONDS = 15 * 60;
 const DEFAULT_REFRESH_SECONDS = 14 * 86_400;
 
+// iss/aud gắn vào mọi JWT — chặn token confusion cross-service (Q28).
+const JWT_ISSUER = 'smart-minimart-api';
+const JWT_AUDIENCE = 'smart-minimart-app';
+// MFA ticket: JWT ngắn hạn phát sau bước password, aud riêng → không dùng được như access token.
+const MFA_TICKET_AUDIENCE = 'smart-minimart-mfa';
+const MFA_TICKET_SECONDS = 5 * 60;
+const MFA_MAX_ATTEMPTS = 5;
+
 // Q24: 5 sai liên tiếp → khóa 15 phút; exponential nhẹ theo số lần (max 2h).
 const MAX_FAILED_BEFORE_LOCK = 5;
 const BASE_LOCK_SECONDS = 15 * 60;
@@ -89,10 +97,21 @@ export class AuthService {
     }
 
     // MFA bật (admin/privileged): mật khẩu đúng mới chỉ xong bước 1.
+    // Phát mfaTicket thay userId trần — /mfa/login không thể brute-force TOTP
+    // khi chưa qua bước password (SEC-MFA-1).
     if (user.mfaEnabled) {
+      const mfaTicket = await this.jwt.signAsync(
+        { sub: user.id },
+        {
+          secret: this.cfg.get<string>('JWT_ACCESS_SECRET'),
+          expiresIn: MFA_TICKET_SECONDS,
+          issuer: JWT_ISSUER,
+          audience: MFA_TICKET_AUDIENCE,
+        },
+      );
       return {
         mfaRequired: true,
-        userId: user.id,
+        mfaTicket,
         message: 'Nhập mã xác thực 6 số từ app Authenticator',
       };
     }
@@ -143,7 +162,10 @@ export class AuthService {
       });
       // TODO(mailer Q156): gửi `raw` qua email thay vì log. Hiện log id để test/dev.
       this.logger.log(`Password reset requested id=${user.id}`);
-      if (process.env.NODE_ENV !== 'production') return { message: 'OK', debugToken: raw };
+      // debugToken chỉ khi dev VÀ bật cờ tường minh — tránh lộ token nếu NODE_ENV cấu hình sai.
+      if (process.env.NODE_ENV !== 'production' && process.env.RESET_DEBUG_TOKEN === 'true') {
+        return { message: 'OK', debugToken: raw };
+      }
     }
     return { message: 'Nếu email tồn tại, hướng dẫn đặt lại đã được gửi' };
   }
@@ -194,19 +216,39 @@ export class AuthService {
     return { message: 'Đã bật MFA' };
   }
 
-  // Q29 bước 2: mật khẩu đúng + mã TOTP/recovery → token.
-  async loginMfa(userId: string, code: string, meta: SessionMeta = {}) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException('Tài khoản không hợp lệ');
+  // Q29 bước 2: mfaTicket (đã qua bước password) + mã TOTP/recovery → token.
+  // Thất bại được đếm vào lockout chung — chặn dò TOTP trong 5 phút sống của ticket.
+  async loginMfa(mfaTicket: string, code: string, meta: SessionMeta = {}) {
+    let payload: { sub: string };
+    try {
+      payload = await this.jwt.verifyAsync(mfaTicket, {
+        secret: this.cfg.get<string>('JWT_ACCESS_SECRET'),
+        issuer: JWT_ISSUER,
+        audience: MFA_TICKET_AUDIENCE,
+      });
+    } catch {
+      throw new UnauthorizedException('Phiên MFA không hợp lệ hoặc đã hết hạn — đăng nhập lại');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || user.status !== 'ACTIVE' || !user.mfaEnabled) {
+      throw new UnauthorizedException('Tài khoản không hợp lệ');
+    }
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw new UnauthorizedException('Tài khoản đang tạm khóa — thử lại sau');
+    }
+
     let ok = user.mfaSecret ? this.verifyTotp(user.mfaSecret, code) : false;
     if (!ok && user.mfaRecoveryHash && this.hash(code) === user.mfaRecoveryHash) {
       ok = true; // recovery dùng 1 lần → tắt MFA, bắt setup lại
       await this.prisma.user.update({
-        where: { id: userId },
+        where: { id: user.id },
         data: { mfaEnabled: false, mfaSecret: null, mfaRecoveryHash: null },
       });
     }
-    if (!ok) throw new UnauthorizedException('Mã xác thực sai');
+    if (!ok) {
+      await this.recordFailedLogin(user.id, user.failedLoginAttempts);
+      throw new UnauthorizedException('Mã xác thực sai');
+    }
     await this.prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date(), failedLoginAttempts: 0, lockedUntil: null },
@@ -215,7 +257,13 @@ export class AuthService {
     return { user: this.sanitize(user), ...tokens };
   }
 
-  async disableMfa(userId: string) {
+  // Tắt MFA yêu cầu mã TOTP/recovery hiện tại — token bị đánh cắp không đủ (SEC-MFA-2).
+  async disableMfa(userId: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabled) throw new BadRequestException('MFA chưa bật');
+    let ok = user.mfaSecret ? this.verifyTotp(user.mfaSecret, code) : false;
+    if (!ok && user.mfaRecoveryHash && this.hash(code) === user.mfaRecoveryHash) ok = true;
+    if (!ok) throw new UnauthorizedException('Mã xác thực sai');
     await this.prisma.user.update({
       where: { id: userId },
       data: { mfaEnabled: false, mfaSecret: null, mfaRecoveryHash: null },
@@ -273,6 +321,8 @@ export class AuthService {
     try {
       payload = await this.jwt.verifyAsync(refreshToken, {
         secret: this.cfg.get<string>('JWT_REFRESH_SECRET'),
+        issuer: JWT_ISSUER,
+        audience: JWT_AUDIENCE,
       });
     } catch {
       throw new UnauthorizedException('Refresh token không hợp lệ');
@@ -346,11 +396,15 @@ export class AuthService {
     const accessToken = await this.jwt.signAsync(payload, {
       secret: this.cfg.get<string>('JWT_ACCESS_SECRET'),
       expiresIn: accessSeconds,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
     });
 
     const refreshToken = await this.jwt.signAsync(payload, {
       secret: this.cfg.get<string>('JWT_REFRESH_SECRET'),
       expiresIn: refreshSeconds,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
     });
 
     const tokenHash = this.hash(refreshToken);

@@ -26,9 +26,9 @@ describe('validateEnv (fail-closed boot)', () => {
   });
 
   it('rejects a short JWT secret in production', () => {
-    expect(() =>
-      validateEnv({ ...PROD_OK, JWT_ACCESS_SECRET: 'too-short' }),
-    ).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => validateEnv({ ...PROD_OK, JWT_ACCESS_SECRET: 'too-short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
   });
 
   it("rejects CORS_ORIGIN='*' in production", () => {

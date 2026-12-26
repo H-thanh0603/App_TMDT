@@ -28,7 +28,11 @@ describe('AuditService (Q148)', () => {
 
     expect(prisma.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: 'user.update', targetType: 'User', targetId: 'u1' }),
+        data: expect.objectContaining({
+          action: 'user.update',
+          targetType: 'User',
+          targetId: 'u1',
+        }),
       }),
     );
   });
