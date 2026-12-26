@@ -13,7 +13,8 @@ export class NotificationsService {
     if (query.isRead === 'false') where.isRead = false;
     // Q84/Q115: clamp NaN/âm/vô hạn về mặc định an toàn.
     const raw = query.limit;
-    const safeLimit = Number.isFinite(raw) && (raw as number) > 0 ? Math.min(raw as number, 200) : 50;
+    const safeLimit =
+      Number.isFinite(raw) && (raw as number) > 0 ? Math.min(raw as number, 200) : 50;
     const items = await this.prisma.notification.findMany({
       where,
       orderBy: { createdAt: 'desc' },

@@ -31,9 +31,7 @@ describe('CategoriesService', () => {
   it('shows inactive categories for admin/staff listing', async () => {
     await service.list(true);
 
-    expect(prisma.category.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: {} }),
-    );
+    expect(prisma.category.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }));
   });
 
   it('rejects duplicate name or slug', async () => {

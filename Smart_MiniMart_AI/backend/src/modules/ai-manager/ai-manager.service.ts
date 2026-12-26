@@ -192,8 +192,7 @@ export class AIManagerService {
         success: false,
         latencyMs: Date.now() - start,
         model,
-        message:
-          e?.response?.data?.error?.message || e?.message || 'Test connection thất bại',
+        message: e?.response?.data?.error?.message || e?.message || 'Test connection thất bại',
       };
     }
 
@@ -247,17 +246,26 @@ export class AIManagerService {
   }
 
   listPromptTemplates() {
-    return this.prisma.aIPromptTemplate.findMany({ orderBy: [{ taskType: 'asc' }, { updatedAt: 'desc' }] });
+    return this.prisma.aIPromptTemplate.findMany({
+      orderBy: [{ taskType: 'asc' }, { updatedAt: 'desc' }],
+    });
   }
 
   async upsertPromptTemplate(dto: UpsertPromptTemplateDto) {
-    const existing = await this.prisma.aIPromptTemplate.findFirst({ where: { taskType: dto.taskType, name: dto.name } });
+    const existing = await this.prisma.aIPromptTemplate.findFirst({
+      where: { taskType: dto.taskType, name: dto.name },
+    });
     if (dto.isDefault) {
-      await this.prisma.aIPromptTemplate.updateMany({ where: { taskType: dto.taskType }, data: { isDefault: false } });
+      await this.prisma.aIPromptTemplate.updateMany({
+        where: { taskType: dto.taskType },
+        data: { isDefault: false },
+      });
     }
     return existing
       ? this.prisma.aIPromptTemplate.update({ where: { id: existing.id }, data: dto })
-      : this.prisma.aIPromptTemplate.create({ data: { ...dto, userTemplate: dto.userTemplate ?? '{{input}}' } });
+      : this.prisma.aIPromptTemplate.create({
+          data: { ...dto, userTemplate: dto.userTemplate ?? '{{input}}' },
+        });
   }
 
   async deletePromptTemplate(id: string) {
@@ -266,11 +274,17 @@ export class AIManagerService {
   }
 
   listUsageLimits() {
-    return this.prisma.aIUsageLimit.findMany({ where: { scope: { startsWith: 'provider:' } }, orderBy: { scope: 'asc' } });
+    return this.prisma.aIUsageLimit.findMany({
+      where: { scope: { startsWith: 'provider:' } },
+      orderBy: { scope: 'asc' },
+    });
   }
 
   async updateUsageLimit(dto: UpdateUsageLimitDto) {
-    const provider = await this.prisma.aIProvider.findUnique({ where: { id: dto.providerId }, select: { id: true } });
+    const provider = await this.prisma.aIProvider.findUnique({
+      where: { id: dto.providerId },
+      select: { id: true },
+    });
     if (!provider) throw new NotFoundException('Provider không tồn tại');
     const scope = `provider:${dto.providerId}`;
     const { providerId: _providerId, ...data } = dto;
@@ -283,7 +297,11 @@ export class AIManagerService {
 
   playground(dto: { taskType: AITaskType; prompt: string; providerId?: string }) {
     if (!this.gateway) throw new ServiceUnavailableException('AI gateway chưa sẵn sàng');
-    return this.gateway.execute({ taskType: dto.taskType, userPrompt: dto.prompt, providerId: dto.providerId });
+    return this.gateway.execute({
+      taskType: dto.taskType,
+      userPrompt: dto.prompt,
+      providerId: dto.providerId,
+    });
   }
 
   // ========== Logs & Stats ==========

@@ -4,10 +4,20 @@ import { of, lastValueFrom } from 'rxjs';
 import { MetricsInterceptor } from './metrics.interceptor';
 
 function makeCtx(statusCode = 200, requestId?: string) {
-  const req: any = { method: 'GET', url: '/api/v1/products?page=1', path: '/api/v1/products', requestId };
+  const req: any = {
+    method: 'GET',
+    url: '/api/v1/products?page=1',
+    path: '/api/v1/products',
+    requestId,
+  };
   const res: any = new EventEmitter();
   res.statusCode = statusCode;
-  return { ctx: { switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) } as unknown as ExecutionContext, res };
+  return {
+    ctx: {
+      switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+    } as unknown as ExecutionContext,
+    res,
+  };
 }
 
 function handler(value: any): CallHandler {

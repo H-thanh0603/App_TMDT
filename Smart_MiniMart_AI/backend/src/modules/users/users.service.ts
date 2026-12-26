@@ -225,11 +225,23 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
-        id: true, email: true, phone: true, fullName: true, avatarUrl: true,
-        role: true, status: true, loyaltyPoints: true, isVip: true,
-        createdAt: true, addresses: true,
-        orders: { select: { id: true, orderNumber: true, status: true, totalAmount: true, createdAt: true } },
-        reviews: { select: { id: true, productId: true, rating: true, comment: true, createdAt: true } },
+        id: true,
+        email: true,
+        phone: true,
+        fullName: true,
+        avatarUrl: true,
+        role: true,
+        status: true,
+        loyaltyPoints: true,
+        isVip: true,
+        createdAt: true,
+        addresses: true,
+        orders: {
+          select: { id: true, orderNumber: true, status: true, totalAmount: true, createdAt: true },
+        },
+        reviews: {
+          select: { id: true, productId: true, rating: true, comment: true, createdAt: true },
+        },
       },
     });
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
@@ -263,8 +275,13 @@ export class UsersService {
     return this.prisma.user.update({
       where: { id },
       data: {
-        email: `${anon}@deleted.local`, phone: null, fullName: 'Đã xóa',
-        avatarUrl: null, status: 'SUSPENDED', loyaltyPoints: 0, isVip: false,
+        email: `${anon}@deleted.local`,
+        phone: null,
+        fullName: 'Đã xóa',
+        avatarUrl: null,
+        status: 'SUSPENDED',
+        loyaltyPoints: 0,
+        isVip: false,
       },
       select: { id: true, status: true },
     });

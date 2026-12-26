@@ -22,8 +22,11 @@ export class ResetDto {
 }
 
 export class MfaLoginDto {
+  /** Ticket JWT phát sau bước password (aud=smart-minimart-mfa, TTL 5p). */
   @IsString()
-  userId: string;
+  @MinLength(20)
+  @MaxLength(2048)
+  mfaTicket: string;
 
   @IsString()
   @MinLength(6)

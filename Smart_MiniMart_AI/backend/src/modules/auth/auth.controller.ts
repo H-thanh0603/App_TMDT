@@ -98,13 +98,14 @@ export class AuthController {
   @Public()
   @Post('mfa/login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Bước 2 đăng nhập MFA' })
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Bước 2 đăng nhập MFA (mfaTicket + mã TOTP)' })
   mfaLogin(
     @Body() dto: MfaLoginDto,
     @Headers('user-agent') userAgent?: string,
     @Ip() ip?: string,
   ) {
-    return this.auth.loginMfa(dto.userId, dto.code, sessionMeta(userAgent, ip));
+    return this.auth.loginMfa(dto.mfaTicket, dto.code, sessionMeta(userAgent, ip));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -126,8 +127,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Post('mfa/disable')
-  @ApiOperation({ summary: 'Tắt MFA' })
-  mfaDisable(@CurrentUser('sub') userId: string) {
-    return this.auth.disableMfa(userId);
+  @ApiOperation({ summary: 'Tắt MFA (yêu cầu mã TOTP/recovery hiện tại)' })
+  mfaDisable(@CurrentUser('sub') userId: string, @Body() dto: MfaCodeDto) {
+    return this.auth.disableMfa(userId, dto.code);
   }
 }

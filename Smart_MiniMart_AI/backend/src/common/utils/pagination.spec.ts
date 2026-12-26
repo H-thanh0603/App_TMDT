@@ -8,7 +8,12 @@ describe('clampPagination', () => {
   it('clamps limit to max and falls back on garbage input', () => {
     expect(clampPagination('abc', 500)).toEqual({ page: 1, limit: 100, skip: 0, take: 100 });
     expect(clampPagination(-3, 0)).toEqual({ page: 1, limit: 20, skip: 0, take: 20 });
-    expect(clampPagination(undefined, undefined)).toEqual({ page: 1, limit: 20, skip: 0, take: 20 });
+    expect(clampPagination(undefined, undefined)).toEqual({
+      page: 1,
+      limit: 20,
+      skip: 0,
+      take: 20,
+    });
   });
 
   it('accepts numeric strings from query params', () => {

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PromotionType } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { CreatePromotionDto, UpdatePromotionDto } from './dto/promotion.dto';
